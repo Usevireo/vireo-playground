@@ -1,8 +1,8 @@
 <p align="center">
-  <a href="https://www.usevireo.dev"><img src="assets/vireo-logo.png" width="84" alt="Vireo"></a>
+  <a href="https://www.usevireo.dev"><img src="assets/cover.png" alt="Vireo: typed decisions with a confidence score" width="100%"></a>
 </p>
 
-<h1 align="center">Vireo Playground</h1>
+<h1 align="center">Vireo</h1>
 
 <p align="center">
   Typed decisions with a confidence score, so software knows when to act and when to ask a person.
