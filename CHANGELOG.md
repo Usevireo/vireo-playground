@@ -2,6 +2,11 @@
 
 The same releases, with links to try each one, are on [usevireo.dev/changelog](https://www.usevireo.dev/changelog).
 
+## 1.1.1 · 27 Nov 2026
+
+- **Safer CSV.** Cells that start with `=`, `+`, `-` or `@` are prefixed so spreadsheet apps never run them as formulas.
+- **Docs.** Full README, contributing guide and security policy.
+
 ## 1.1.0 · 27 Nov 2026
 
 - **Schema validation.** `validateFields` and `normalizeFields` for custom fields.

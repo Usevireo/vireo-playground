@@ -167,7 +167,9 @@
     const names = fields.map((f) => f.name);
     const q = (v) => {
       v = String(v);
-      return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+      // never let a spreadsheet run a cell as a formula
+      if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;
+      return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
     };
     const head = ['message', ...names.flatMap((n) => [n, n + '_confidence', n + '_route']), 'route'];
     const rows = batch.items.map((it) => [

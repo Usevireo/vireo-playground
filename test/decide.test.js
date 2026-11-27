@@ -53,6 +53,13 @@ test('batch skips blank lines, caps the size and counts routes', () => {
   assert.equal(b.fullyAuto + b.needReview, 200);
 });
 
+test('CSV never starts a cell with a formula character', () => {
+  const b = decideBatch(['=HYPERLINK("http://example.com","refund")', '+1 refund', '@sum refund', '-2 refund'], support);
+  const rows = toCSV(b, support).split('\r\n').slice(1);
+  assert.equal(rows.length, 4);
+  for (const r of rows) assert.match(r, /^"?'/);
+});
+
 test('CSV escapes commas and quotes', () => {
   const b = decideBatch(['Your export, "CSV", has a bug'], support);
   const csv = toCSV(b, support).split('\r\n');
