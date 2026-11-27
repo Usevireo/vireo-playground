@@ -2,6 +2,10 @@
   <a href="https://www.usevireo.dev"><img src="assets/cover.png" alt="Vireo: typed decisions with a confidence score" width="100%"></a>
 </p>
 
+<p align="center">
+  <a href="https://www.usevireo.dev"><img src="assets/vireo-logo.png" width="72" alt="Vireo logo"></a>
+</p>
+
 <h1 align="center">Vireo</h1>
 
 <p align="center">
