@@ -42,7 +42,7 @@ $ node examples/batch.js examples/messages.txt --threshold 0.7
 
 ## Features
 
-| | |
+| Feature | Description |
 |---|---|
 | Typed decisions | Boolean and enum fields, each with a confidence between 0 and 1 |
 | Threshold routing | Every field goes to auto or review |
@@ -163,7 +163,7 @@ docs/               scoring and template reference
 
 $VIREO is the Vireo community token on Robinhood Chain.
 
-| | |
+| Detail | Value |
 |---|---|
 | Contract | `0x1db2985a29fcd16a6c70f1c9f169440bd299bddf` |
 | Chain | Robinhood Chain |
