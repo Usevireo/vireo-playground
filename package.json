@@ -7,7 +7,7 @@
     "src/"
   ],
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test",
     "demo": "node examples/batch.js examples/messages.txt --threshold 0.7"
   },
   "keywords": [
