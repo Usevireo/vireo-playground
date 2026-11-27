@@ -1,12 +1,30 @@
-# Vireo Playground
+<p align="center">
+  <a href="https://www.usevireo.dev"><img src="assets/vireo-logo.png" width="84" alt="Vireo"></a>
+</p>
 
-[![test](https://github.com/Usevireo/vireo-playground/actions/workflows/test.yml/badge.svg)](https://github.com/Usevireo/vireo-playground/actions/workflows/test.yml)
-![license](https://img.shields.io/badge/license-MIT-ffb547)
-![dependencies](https://img.shields.io/badge/dependencies-0-1b1a22)
+<h1 align="center">Vireo Playground</h1>
 
-The engine behind the playground on [usevireo.dev](https://www.usevireo.dev/#playground).
+<p align="center">
+  Typed decisions with a confidence score, so software knows when to act and when to ask a person.
+</p>
 
-Give it a message and a set of fields. Every field comes back with a typed value, a confidence score and the words that led to it. A threshold then routes each field to **auto** (software acts) or **review** (a person looks).
+<p align="center">
+  <a href="https://www.usevireo.dev">Website</a> ·
+  <a href="https://www.usevireo.dev/#playground">Live playground</a> ·
+  <a href="https://www.usevireo.dev/changelog">Changelog</a> ·
+  <a href="https://x.com/usevireo">X</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Usevireo/vireo-playground/actions/workflows/test.yml"><img src="https://github.com/Usevireo/vireo-playground/actions/workflows/test.yml/badge.svg" alt="test"></a>
+  <img src="https://img.shields.io/badge/license-MIT-ffb547" alt="MIT license">
+  <img src="https://img.shields.io/badge/dependencies-0-1b1a22" alt="zero dependencies">
+  <a href="https://x.com/usevireo"><img src="https://img.shields.io/badge/follow-%40Usevireo-1b1a22?logo=x" alt="Follow @Usevireo on X"></a>
+</p>
+
+---
+
+This repository is the engine behind the playground on [usevireo.dev](https://www.usevireo.dev/#playground). You give it a message and a set of fields. Each field comes back with a typed value, a confidence score and the words that produced it. A threshold then routes each field to **auto**, where software acts on it, or **review**, where a person checks it.
 
 ```
 $ node examples/batch.js examples/messages.txt --threshold 0.7
@@ -19,39 +37,45 @@ $ node examples/batch.js examples/messages.txt --threshold 0.7
 8 messages · 4 fully auto · 4 need review · threshold 0.7
 ```
 
-> **What this is, honestly:** a small, transparent, rule-based prototype. It shows how Vireo Decide behaves (typed fields, confidence, threshold routing) so you can try the idea today. It is not the trained model, and it never calls a server.
+> [!NOTE]
+> This is a rule-based reference implementation of the Vireo Decide interface: the schema format, confidence scores and threshold routing. It runs locally with no network calls. It is not the trained model.
 
 ## Features
 
-- **Typed decisions:** boolean and enum fields, each with a confidence between 0 and 1
-- **Threshold routing:** every field is sent to auto or review
-- **Explanations:** every answer lists the words it was based on
-- **Batch:** up to 200 messages at once, with a fully-auto / needs-review count
-- **CSV and JSON export**
-- **Share links:** a decision packed into a URL, no account or server
-- **Custom fields:** with validation that reports every problem at once
-- **Three templates:** support triage, payment risk, moderation
-- **Zero dependencies:** works in Node 18+ and in the browser
+| | |
+|---|---|
+| Typed decisions | Boolean and enum fields, each with a confidence between 0 and 1 |
+| Threshold routing | Every field goes to auto or review |
+| Explanations | Every answer lists the words it was based on |
+| Batch | Up to 200 messages per run, with fully-auto and needs-review counts |
+| Export | CSV and JSON |
+| Share links | A decision encoded in the URL, no account or server |
+| Custom fields | Validation that reports every problem in one pass |
+| Templates | Support triage, payment risk, moderation |
+| Runtime | Node 18+ and modern browsers, no dependencies |
 
 ## Quick start
 
 ```bash
 git clone https://github.com/Usevireo/vireo-playground.git
 cd vireo-playground
-npm test                                              # 26 tests
-node examples/batch.js examples/messages.txt          # readable output
-node examples/batch.js examples/messages.txt --csv    # CSV
+npm test
+```
+
+```bash
+node examples/batch.js examples/messages.txt                 # readable output
+node examples/batch.js examples/messages.txt --csv > out.csv  # CSV
 node examples/custom-fields.js "Love it, what does the team plan cost?"
 node examples/share-link.js "I was charged twice, please refund"
 ```
 
-Open `demo/index.html` in a browser for the visual playground.
+For the visual version, open `demo/index.html` in a browser or use the [live playground](https://www.usevireo.dev/#playground).
 
 ### Command-line options
 
-`examples/batch.js <file> [options]`
+`node examples/batch.js <file> [options]`
 
-| Option | Default | Meaning |
+| Option | Default | Description |
 |---|---|---|
 | `--template` | `support` | `support`, `payments` or `moderation` |
 | `--threshold` | `0.8` | Fields at or above this confidence are routed to auto |
@@ -70,7 +94,7 @@ const vireo = require('./src/index.js');
 | `decideBatch(messages, fields, threshold, limit = 200)` | `{ items, fullyAuto, needReview }` |
 | `toCSV(batch, fields, threshold)` | CSV string, one row per message |
 | `validateFields(fields)` | `{ ok, errors: [{ field, message }] }` |
-| `normalizeFields(fields)` | Trimmed fields with lowercased, deduped keywords |
+| `normalizeFields(fields)` | Fields with trimmed names and deduplicated keywords |
 | `encodeShare({ template, message, threshold })` | URL-safe string |
 | `decodeShare(linkOrHash, templates?)` | `{ template, message, threshold }` or `null` |
 | `shareUrl(base, decision)` | Full share URL |
@@ -88,7 +112,7 @@ route(result, 0.8);
 // { team: { value: 'billing', confidence: 0.93, route: 'auto' }, ... }
 ```
 
-### In the browser
+### Browser
 
 ```html
 <script src="src/vireo-decide.js"></script>
@@ -99,7 +123,7 @@ route(result, 0.8);
 </script>
 ```
 
-### Your own fields
+### Custom fields
 
 ```js
 const { normalizeFields, validateFields, decide } = require('./src/index.js');
@@ -112,34 +136,50 @@ const fields = normalizeFields([
   { name: 'mentions_price', type: 'boolean', options: [{ v: 'true', k: 'price, pricing, cost' }] },
 ]);
 
-validateFields(fields);  // { ok: true, errors: [] }
+validateFields(fields); // { ok: true, errors: [] }
 decide('Love the update, what does the team plan cost?', fields);
 ```
 
-## Docs
+## Documentation
 
-- [How the playground decides](docs/how-it-works.md): the scoring formula, routing and its limits
-- [Built-in templates](docs/templates.md): every field, and the rules for writing your own
+- [How the playground decides](docs/how-it-works.md): scoring, routing and known limits
+- [Built-in templates](docs/templates.md): every field, plus rules for writing your own
 
 ## Project layout
 
-| Path | What |
+```
+src/
+  vireo-decide.js   engine, batch, CSV, templates
+  schema.js         field validation and normalization
+  share.js          share links
+  index.js          entry point for Node
+demo/               browser playground built on src/
+examples/           command-line examples
+test/               node --test suites
+docs/               scoring and template reference
+```
+
+## $VIREO
+
+$VIREO is the Vireo community token on Robinhood Chain.
+
+| | |
 |---|---|
-| `src/vireo-decide.js` | Engine, batch, CSV and the three templates |
-| `src/schema.js` | Field validation and normalization |
-| `src/share.js` | Share links |
-| `src/index.js` | Single entry point for Node |
-| `demo/` | Browser playground built on `src/` |
-| `examples/` | Command-line examples |
-| `test/` | Tests, run with `npm test` |
-| `docs/` | How it works, templates |
+| Contract | `0x1db2985a29fcd16a6c70f1c9f169440bd299bddf` |
+| Chain | Robinhood Chain |
+| Supply | 1,000,000,000 |
+| Launch | Pons, 26 Nov 2026 |
+| Links | [Pons](https://ponsfamily.com/launchpad/0x1db2985a29fcd16a6c70f1c9f169440bd299bddf) · [DEX Screener](https://dexscreener.com/robinhood/0x5e4f605338b6dbfcdc8bb96273a3d6054c456b9a4485e3baf16cf02bbce1da63) · [FOMO](https://fomo.family/tokens/robinhood/0x1db2985a29fcd16a6c70f1c9f169440bd299bddf) |
+
+Always check the contract address against [usevireo.dev](https://www.usevireo.dev/#token) before interacting with it. Nothing in this repository is financial advice.
 
 ## Links
 
-- Try it: [usevireo.dev/#playground](https://www.usevireo.dev/#playground)
+- Website: [usevireo.dev](https://www.usevireo.dev)
+- Live playground: [usevireo.dev/#playground](https://www.usevireo.dev/#playground)
 - Changelog: [usevireo.dev/changelog](https://www.usevireo.dev/changelog)
-- Updates: [@Usevireo on X](https://x.com/usevireo)
+- X: [@Usevireo](https://x.com/usevireo)
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © Vireo
