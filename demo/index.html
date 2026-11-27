@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Vireo Playground demo</title>
+<style>
+  :root{--ink:#1b1a22;--amber:#ffb547;--win:#e4e2dc;--green:#2f8f6a;--red:#c22d2d;--mono:ui-monospace,Consolas,monospace;--sans:system-ui,Segoe UI,Arial,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--amber) radial-gradient(rgba(0,0,0,.22) 1px,transparent 1.3px) 0 0/6px 6px}
+  header{background:#fff;border-bottom:1.5px solid var(--ink);padding:14px 22px;display:flex;justify-content:space-between;align-items:center}
+  header b{font-size:18px;letter-spacing:-.02em}
+  header a{font-size:14px}
+  main{max-width:1200px;margin:0 auto;padding:28px 18px;display:grid;grid-template-columns:1fr 1.2fr;gap:22px}
+  .win{background:var(--win);border:1.5px solid var(--ink);box-shadow:4px 4px 0 rgba(0,0,0,.3);min-width:0}
+  .bar{background:var(--ink);color:#f1efe8;font:13px var(--mono);padding:4px 10px}
+  .body{padding:14px 16px}
+  .btns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  button{font:13px var(--mono);border:1.5px solid var(--ink);background:#fff;color:var(--ink);padding:3px 10px;cursor:pointer}
+  button.on{background:var(--ink);color:var(--amber)}
+  #mode button.on{background:var(--amber);color:var(--ink)}
+  textarea{width:100%;min-height:120px;font:14px/1.5 var(--mono);border:1.5px solid var(--ink);padding:10px;resize:vertical}
+  .th{display:flex;align-items:center;gap:10px;font:13px var(--mono);margin-top:10px}
+  .th input{flex:1;accent-color:var(--ink)}
+  .th b{background:var(--ink);color:var(--amber);padding:0 6px;font-weight:400}
+  #go{margin-top:12px;width:100%;background:var(--ink);color:#fff;font:600 15px var(--sans);padding:10px}
+  .empty{font:14px var(--mono);opacity:.6;text-align:center;padding:40px 0;margin:0}
+  .row{display:grid;grid-template-columns:minmax(100px,150px) 90px 1fr 42px 64px;gap:10px;align-items:center;padding:10px 0;border-bottom:1.5px solid rgba(0,0,0,.12);font:14px var(--mono)}
+  .k{background:var(--ink);color:#f1efe8;padding:0 6px;justify-self:start}
+  .track{height:10px;position:relative;background:repeating-linear-gradient(90deg,rgba(0,0,0,.15) 0 2px,transparent 2px 4px)}
+  .track i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+  .track s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--red)}
+  .tag{justify-self:end;color:#fff;padding:0 6px;font:13px var(--mono)}
+  .tag.a{background:var(--green)}.tag.r{background:var(--red)}
+  .why{grid-column:1/-1;font-size:12px;opacity:.6;margin-top:-4px}
+  .sum{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;font:13px var(--mono)}
+  .sum span{border:1.5px solid var(--ink);background:#fff;padding:0 8px}
+  .sum .a{background:var(--green);color:#fff;border-color:var(--green)}.sum .r{background:var(--red);color:#fff;border-color:var(--red)}
+  .brow{display:grid;grid-template-columns:28px minmax(0,1fr) 64px;gap:10px;padding:9px 0;border-bottom:1.5px solid rgba(0,0,0,.12)}
+  .brow .n{font:13px var(--mono);opacity:.55}
+  .brow .tag{align-self:start;text-align:center}
+  .brow p{margin:0 0 6px;font:13px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chips{display:flex;flex-wrap:wrap;gap:5px}
+  .chips span{font:12px var(--mono);padding:0 6px;border:1.5px solid}
+  .chips .a{color:#1f6b4e;border-color:var(--green);background:#e8f4ee}.chips .r{color:#9c2222;border-color:var(--red);background:#f8e7e7}
+  .actions{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  .actions button:first-child{background:var(--ink);color:var(--amber)}
+  .actions em{font:13px var(--mono);font-style:normal;color:var(--green)}
+  footer{max-width:1200px;margin:0 auto;padding:0 18px 30px;font:12px var(--mono)}
+  @media (max-width:860px){main{grid-template-columns:1fr}.row{grid-template-columns:1fr 1fr}.track{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><b>Vireo Playground</b><a href="https://www.usevireo.dev/#playground">Live on usevireo.dev →</a></header>
+<main>
+  <section class="win"><div class="bar">input</div><div class="body">
+    <div class="btns" id="mode"><button type="button" data-m="single" class="on">Single</button><button type="button" data-m="batch">Batch</button></div>
+    <div class="btns" id="templates"></div>
+    <textarea id="input" aria-label="Message"></textarea>
+    <div class="btns" id="examples" style="margin-top:10px"></div>
+    <div class="th"><span>review</span><input id="th" type="range" min="0.5" max="0.99" step="0.01" value="0.80" aria-label="Threshold"><span>auto</span><b id="thv">0.80</b></div>
+    <button type="button" id="go">Decide</button>
+  </div></section>
+  <section class="win"><div class="bar">vireo.decide() · output</div><div class="body" id="out"></div></section>
+</main>
+<footer>Rule-based prototype. Runs entirely in your browser. Not the trained model.</footer>
+<script src="../src/vireo-decide.js"></script>
+<script src="../src/share.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
