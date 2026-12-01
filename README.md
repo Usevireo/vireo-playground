@@ -26,6 +26,7 @@
   <img src="https://img.shields.io/badge/dependencies-0-1b1a22" alt="zero dependencies">
   <img src="https://img.shields.io/badge/license-MIT-ffb547" alt="MIT license">
   <a href="https://x.com/usevireo"><img src="https://img.shields.io/badge/follow-%40Usevireo-1b1a22?logo=x" alt="Follow @Usevireo on X"></a>
+  <a href="https://heyresearch.xyz/project/vireo"><img src="https://img.shields.io/badge/HEY%20Research%20Lab-Verified%20Builder-2f8f6a" alt="Verified Builder on HEY Research Lab"></a>
 </p>
 
 ---
@@ -546,6 +547,7 @@ Always check the contract address against [usevireo.dev](https://www.usevireo.de
 | Live playground | [usevireo.dev/#playground](https://www.usevireo.dev/#playground) |
 | Documentation | [usevireo.dev/docs](https://www.usevireo.dev/docs) |
 | Changelog | [usevireo.dev/changelog](https://www.usevireo.dev/changelog) |
+| Public build record | [HEY Research Lab](https://heyresearch.xyz/project/vireo) |
 | X | [@Usevireo](https://x.com/usevireo) |
 
 ## License
