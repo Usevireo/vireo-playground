@@ -1,6 +1,6 @@
 {
   "name": "vireo-playground",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "The engine behind the Vireo playground: typed decisions with a confidence score and threshold routing.",
   "main": "src/index.js",
   "files": [

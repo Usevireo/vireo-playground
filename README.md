@@ -41,6 +41,7 @@
 - [Built-in templates](#built-in-templates)
 - [Output format](#output-format)
 - [Choosing a threshold](#choosing-a-threshold)
+- [Negation](#negation)
 - [Custom fields](#custom-fields)
 - [Share links](#share-links)
 - [API reference](#api-reference)
@@ -110,7 +111,8 @@ The full formula is in [docs/how-it-works.md](docs/how-it-works.md).
 | Feature | Description |
 |---|---|
 | Typed decisions | Boolean and enum fields, each with a confidence between 0 and 1 |
-| Threshold routing | Every field goes to auto or review |
+| Threshold routing | Every field goes to auto or review, with one bar for all fields or a separate bar per field |
+| Negation handling | "I do not want a refund" is not counted as a refund request |
 | Explanations | Every answer lists the words it was based on |
 | Batch | Up to 200 messages per run, with fully-auto and needs-review counts |
 | Export | CSV with value, confidence and route per field, or JSON |
@@ -174,6 +176,8 @@ node examples/share-link.js --open "https://www.usevireo.dev/#d=..."
 |---|---|---|
 | `--template` | `support` | `support`, `payments` or `moderation` |
 | `--threshold` | `0.8` | Fields at or above this confidence are routed to auto |
+| `--field` | none | Per-field threshold, for example `--field urgency=0.6`. Repeat for more fields |
+| `--no-negation` | off | Count negated keywords as normal matches |
 | `--csv` | off | Print CSV instead of readable text |
 
 ### Node
@@ -300,7 +304,44 @@ How to pick one:
 - **Start high** (0.85 or more) where a wrong action is expensive: refunds, payment holds, account bans.
 - **Go lower** (around 0.7) where a mistake is cheap and easy to undo: tagging, routing to a queue, sorting.
 - **Look at what lands in review.** If most of it turns out to be correct, lower the threshold. If wrong answers slip through as auto, raise it.
-- **Watch individual fields.** In the table above, `urgency` is the field that holds messages back at 0.8. Improving its keywords moves more messages to auto without lowering the bar.
+- **Watch individual fields.** In the table above, `urgency` is the field that holds messages back at 0.8. Give it its own bar instead of lowering the bar for everything.
+
+### Per-field thresholds
+
+Pass an object instead of a number. Fields that are not listed use `'*'`, or 0.8 when there is no `'*'`.
+
+```js
+route(result, { urgency: 0.5, '*': 0.8 });
+decideBatch(messages, fields, { urgency: 0.5, '*': 0.8 });
+```
+
+```bash
+node examples/batch.js examples/messages.txt --threshold 0.8 --field urgency=0.5
+```
+
+On the same eight messages:
+
+| Thresholds | Fully auto | Need review |
+|---|---|---|
+| `0.8` for every field | 0 | 8 |
+| `0.8`, but `urgency` at `0.5` | 4 | 4 |
+
+`team` and `is_refund_request` keep the strict 0.8 bar, while `urgency`, which is cheap to get wrong, is allowed through earlier. Share links and CSV export carry per-field thresholds too.
+
+## Negation
+
+A keyword does not count when a negation word appears up to four words before it, in the same clause.
+
+| Message | `is_refund_request` | Why |
+|---|---|---|
+| Please refund me | `true` · 0.84 | matched: refund |
+| I do not want a refund, just fixing the invoice address | `false` · 0.89 | negated: refund |
+| No problem with the app. Please refund my last invoice. | `true` | the negation is in a different sentence |
+| It's not the login, but I need a refund | `true` | "but" starts a new clause |
+
+Negation words: `not`, `no`, `never`, `without`, `nor`, `neither`, `don't`, `didn't`, `doesn't`, `isn't`, `wasn't`, `aren't`, `haven't`, with or without the apostrophe. `can't` and `cannot` are left out on purpose: "I can't log in" describes a problem, it does not deny one.
+
+Negated words are listed in `why`, so you can always see what was ignored. To turn the feature off, pass `{ negation: false }` to `decide` or `decideBatch`, or `--no-negation` on the command line.
 
 ## Custom fields
 
@@ -369,13 +410,14 @@ Because the data lives after `#`, browsers never send it to the server. Links ma
 
 ## API reference
 
-All functions are pure and synchronous.
+All functions are pure and synchronous. Wherever a `threshold` is accepted, it can be a number or a per-field object such as `{ urgency: 0.5, '*': 0.8 }`.
 
 | Function | Returns |
 |---|---|
-| `decide(text, fields)` | `{ [field]: { value, p, why } }` |
-| `route(result, threshold = 0.8)` | `{ [field]: { value, confidence, route } }` |
-| `decideBatch(messages, fields, threshold = 0.8, limit = 200)` | `{ items: [{ message, result, auto }], fullyAuto, needReview }` |
+| `decide(text, fields, { negation = true })` | `{ [field]: { value, p, why } }` |
+| `route(result, threshold = 0.8)` | `{ [field]: { value, confidence, threshold, route } }` |
+| `decideBatch(messages, fields, threshold = 0.8, limit = 200, options)` | `{ items: [{ message, result, auto }], fullyAuto, needReview }` |
+| `thresholdFor(threshold, field)` | The bar that applies to one field |
 | `toCSV(batch, fields, threshold = 0.8)` | CSV string, one row per message |
 | `validateFields(fields)` | `{ ok, errors: [{ field, message }] }` |
 | `normalizeFields(fields)` | Fields with trimmed names and values, lowercased and deduplicated keywords |
@@ -416,6 +458,8 @@ The suite uses the built-in `node:test` runner, so there is nothing to install. 
 - threshold routing
 - batch limits, blank lines and counts
 - CSV quoting, escaping and formula protection
+- negation inside and across clauses
+- per-field thresholds in routing, batch, CSV and share links
 - schema validation and normalization
 - share link round trips, URL safety and broken links
 
@@ -425,7 +469,7 @@ GitHub Actions runs the suite and the command-line examples on Node 18, 20 and 2
 
 This engine matches keywords. That keeps it fast, predictable and easy to read, but it means:
 
-- **No negation.** "I do **not** want a refund" still matches `refund`.
+- **Simple negation only.** "I do not want a refund" is handled, but double negatives and long-range negation ("I would never, after all this, ask for a refund") are not.
 - **No context or sarcasm.** "Great, it crashed again" reads as positive.
 - **English keywords only** in the built-in templates.
 - **Substring matching.** A short keyword can match inside a longer word, so prefer specific phrases.
@@ -436,8 +480,8 @@ These are the gaps the trained Vireo Decide model is designed to close. The sche
 
 Planned, in no fixed order:
 
-- [ ] Per-field thresholds, so `urgency` and `team` can use different bars
-- [ ] Simple negation handling ("not", "no", "never" before a keyword)
+- [x] Per-field thresholds, so `urgency` and `team` can use different bars (1.2.0)
+- [x] Simple negation handling ("not", "no", "never" before a keyword) (1.2.0)
 - [ ] Whole-word matching option for short keywords
 - [ ] CSV import in the browser demo
 - [ ] TypeScript type definitions

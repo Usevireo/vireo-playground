@@ -2,6 +2,13 @@
 
 The same releases, with links to try each one, are on [usevireo.dev/changelog](https://www.usevireo.dev/changelog).
 
+## 1.2.0 · 1 Dec 2026
+
+- **Per-field thresholds.** Every function that takes a threshold also accepts `{ field: number, '*': number }`. On the sample messages, keeping 0.8 but giving `urgency` a 0.5 bar moves 4 of 8 messages from review to auto. Works in `route`, `decideBatch`, `toCSV`, share links and the command line (`--field urgency=0.5`).
+- **Negation handling.** A keyword preceded by "not", "no", "never", "don't" and similar words, within four words in the same clause, no longer counts. Ignored words are shown in `why`. Turn it off with `{ negation: false }` or `--no-negation`.
+- **Templates.** "not urgent" and "whenever" now read as low urgency.
+- 15 new tests, 42 in total.
+
 ## 1.1.1 · 27 Nov 2026
 
 - **Safer CSV.** Cells that start with `=`, `+`, `-` or `@` are prefixed so spreadsheet apps never run them as formulas.

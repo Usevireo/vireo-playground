@@ -40,19 +40,27 @@ strength   = 1 − e^(−0.9 × matches for the winner)
 
 The cap of 0.97 is deliberate: a keyword match is never proof.
 
-## 3. Routing
+## 3. Negation
 
-Every field is compared with the threshold you choose:
+Before a keyword counts, the engine looks at up to four words in front of it, inside the same clause. If one of them is a negation word (`not`, `no`, `never`, `without`, `don't`, `didn't`, `doesn't`, `isn't`, `wasn't`, `aren't`, `haven't`, `nor`, `neither`), that occurrence is ignored. Commas, full stops and the word "but" end a clause.
+
+- A boolean field with only negated matches returns `false` with confidence `0.84 + 0.05 × negated words`, capped at 0.95, because an explicit "no refund" is stronger evidence than silence.
+- An enum field with only negated matches returns the first option at 0.40, so it goes to review.
+- `can't` and `cannot` are not negation words here: "I can't log in" reports a problem.
+
+## 4. Routing
+
+Every field is compared with its threshold. The threshold is one number for every field, or an object with a bar per field, for example `{ urgency: 0.5, '*': 0.8 }`, where `'*'` covers the fields you did not list:
 
 - confidence ≥ threshold → **auto**
 - confidence < threshold → **review**
 
 In batch mode a message is **fully auto** only when every one of its fields clears the threshold. Raising the threshold sends more work to people and fewer mistakes through. Lowering it does the opposite. The playground lets you drag it and watch that trade-off happen.
 
-## 4. Explanations
+## 5. Explanations
 
 Every field carries a `why` string, for example `matched: charge, charged, refund`, or `no strong signals, low confidence`. Nothing is hidden.
 
 ## What this is not
 
-This is not the trained Vireo Decide model. A keyword engine cannot understand negation ("I do **not** want a refund"), sarcasm or context. It exists so the interface, the schema format and the threshold workflow can be tried and discussed in public today.
+This is not the trained Vireo Decide model. A keyword engine handles simple negation, but not double negatives, sarcasm or wider context. It exists so the interface, the schema format and the threshold workflow can be tried and discussed in public today.
