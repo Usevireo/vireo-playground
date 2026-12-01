@@ -8,6 +8,9 @@
  * This is the same code that runs the playground on https://www.usevireo.dev.
  * It is a prototype that shows how Vireo Decide behaves. It is not the model.
  *
+ * Negated keywords ("I do not want a refund") do not count as evidence, and
+ * thresholds can be one number or a different bar for each field.
+ *
  * Works in the browser (window.Vireo) and in Node (require / import).
  */
 (function (root, factory) {
@@ -45,7 +48,7 @@
         { name: 'urgency', type: 'enum', options: [
           { v: 'high', k: "today, urgent, asap, immediately, blocking, down, twice, cannot, can't" },
           { v: 'medium', k: 'soon, this week, before, please, need' },
-          { v: 'low', k: 'quick question, curious, wondering, no rush, how' },
+          { v: 'low', k: 'quick question, curious, wondering, no rush, not urgent, whenever, how' },
         ] },
         { name: 'is_refund_request', type: 'boolean', options: [
           { v: 'true', k: 'refund, money back, charged twice, reimburse' },
@@ -100,45 +103,122 @@
   const round2 = (x) => +x.toFixed(2);
   const keywords = (k) => k.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 
+  /*
+   * Negation. A keyword does not count when one of these words appears up to
+   * four words before it, inside the same clause. "I do not want a refund"
+   * no longer counts as a refund request. "can't" and "cannot" are left out on
+   * purpose: "can't log in" describes a problem, it does not deny one.
+   */
+  const NEGATORS = new Set([
+    'not', 'no', 'never', 'without', 'nor', 'neither',
+    "don't", 'dont', "didn't", 'didnt', "doesn't", 'doesnt',
+    "isn't", 'isnt', "wasn't", 'wasnt', "aren't", 'arent', "haven't", 'havent',
+  ]);
+  const NEGATION_WINDOW = 4;
+
+  function isNegated(t, index) {
+    let before = t.slice(Math.max(0, index - 80), index);
+    const cut = Math.max(...['.', '!', '?', ';', ',', ':'].map((c) => before.lastIndexOf(c)));
+    if (cut >= 0) before = before.slice(cut + 1);
+    const but = before.lastIndexOf(' but ');
+    if (but >= 0) before = before.slice(but + 5);
+    return before
+      .trim()
+      .split(/\s+/)
+      .slice(-NEGATION_WINDOW)
+      .some((w) => NEGATORS.has(w.replace(/[^a-z']/g, '')));
+  }
+
+  /** Split keywords into ones that really matched and ones that only matched negated. */
+  function match(t, kws, negation) {
+    const hits = [];
+    const negated = [];
+    for (const k of kws) {
+      let at = t.indexOf(k);
+      let seenNegated = false;
+      let counted = false;
+      while (at >= 0) {
+        if (negation && isNegated(t, at)) seenNegated = true;
+        else { counted = true; break; }
+        at = t.indexOf(k, at + 1);
+      }
+      if (counted) hits.push(k);
+      else if (seenNegated) negated.push(k);
+    }
+    return { hits, negated };
+  }
+
+  const note = (negated) => (negated.length ? `; ignored, negated: ${negated.join(', ')}` : '');
+
   /**
    * Decide every field for one message.
    * Returns { [field]: { value, p, why } } where p is the confidence (0..1).
+   * Options: { negation: true } turns negation handling on (the default).
    */
-  function decide(text, fields) {
-    const t = ' ' + String(text).toLowerCase() + ' ';
+  function decide(text, fields, options = {}) {
+    const negation = options.negation !== false;
+    const t = ' ' + String(text).toLowerCase().replace(/[‘’]/g, "'") + ' ';
     const out = {};
     for (const f of fields) {
       const opts = f.options.map((o) => ({ v: o.v, kws: keywords(o.k) }));
 
       if (f.type === 'boolean') {
-        const hits = (opts[0] || { kws: [] }).kws.filter((k) => t.includes(k));
+        const { hits, negated } = match(t, (opts[0] || { kws: [] }).kws, negation);
         const n = hits.length;
-        out[f.name] = n
-          ? { value: true, p: round2(Math.min(0.97, 0.72 + 0.12 * n)), why: `matched: ${hits.join(', ')}` }
-          : { value: false, p: 0.8, why: 'no matching words, assumed false' };
+        if (n) {
+          out[f.name] = { value: true, p: round2(Math.min(0.97, 0.72 + 0.12 * n)), why: `matched: ${hits.join(', ')}${note(negated)}` };
+        } else if (negated.length) {
+          out[f.name] = { value: false, p: round2(Math.min(0.95, 0.84 + 0.05 * negated.length)), why: `negated: ${negated.join(', ')}` };
+        } else {
+          out[f.name] = { value: false, p: 0.8, why: 'no matching words, assumed false' };
+        }
         continue;
       }
 
-      const scored = opts.map((o) => ({ v: o.v, hits: o.kws.filter((k) => t.includes(k)) }));
+      const scored = opts.map((o) => ({ v: o.v, ...match(t, o.kws, negation) }));
       const total = scored.reduce((a, o) => a + o.hits.length, 0);
+      const allNegated = scored.flatMap((o) => o.negated);
       if (!total) {
-        out[f.name] = { value: (scored[0] || { v: '' }).v, p: 0.4, why: 'no strong signals, low confidence' };
+        out[f.name] = {
+          value: (scored[0] || { v: '' }).v,
+          p: 0.4,
+          why: allNegated.length ? `only negated matches (${allNegated.join(', ')}), low confidence` : 'no strong signals, low confidence',
+        };
         continue;
       }
       scored.sort((a, b) => b.hits.length - a.hits.length);
       const best = scored[0];
       const share = best.hits.length / total;
       const strength = 1 - Math.exp(-best.hits.length * 0.9);
-      out[f.name] = { value: best.v, p: round2(Math.min(0.97, 0.35 + 0.62 * share * strength)), why: `matched: ${best.hits.join(', ')}` };
+      out[f.name] = {
+        value: best.v,
+        p: round2(Math.min(0.97, 0.35 + 0.62 * share * strength)),
+        why: `matched: ${best.hits.join(', ')}${note(allNegated)}`,
+      };
     }
     return out;
   }
 
+  /*
+   * Thresholds. Pass a number to use one bar for every field, or an object to
+   * give fields their own bar: { urgency: 0.6, '*': 0.85 }. '*' is the default
+   * for fields that are not listed. Without '*', unlisted fields use 0.8.
+   */
+  const DEFAULT_THRESHOLD = 0.8;
+  function thresholdFor(threshold, field) {
+    if (threshold && typeof threshold === 'object') {
+      const v = Object.prototype.hasOwnProperty.call(threshold, field) ? threshold[field] : threshold['*'];
+      return Number.isFinite(v) ? v : DEFAULT_THRESHOLD;
+    }
+    return Number.isFinite(threshold) ? threshold : DEFAULT_THRESHOLD;
+  }
+
   /** Attach "auto" or "review" to each field of a decision. */
-  function route(result, threshold = 0.8) {
+  function route(result, threshold = DEFAULT_THRESHOLD) {
     const out = {};
     for (const [k, x] of Object.entries(result)) {
-      out[k] = { value: x.value, confidence: x.p, route: x.p >= threshold ? 'auto' : 'review' };
+      const th = thresholdFor(threshold, k);
+      out[k] = { value: x.value, confidence: x.p, threshold: th, route: x.p >= th ? 'auto' : 'review' };
     }
     return out;
   }
@@ -146,16 +226,16 @@
   /**
    * Decide many messages at once.
    * Returns { items: [{ message, result, auto }], fullyAuto, needReview }.
-   * A message is fully auto only when every field clears the threshold.
+   * A message is fully auto only when every field clears its threshold.
    */
-  function decideBatch(messages, fields, threshold = 0.8, limit = 200) {
+  function decideBatch(messages, fields, threshold = DEFAULT_THRESHOLD, limit = 200, options = {}) {
     const items = messages
       .map((m) => String(m).trim())
       .filter(Boolean)
       .slice(0, limit)
       .map((message) => {
-        const result = decide(message, fields);
-        const auto = Object.values(result).every((x) => x.p >= threshold);
+        const result = decide(message, fields, options);
+        const auto = Object.entries(result).every(([k, x]) => x.p >= thresholdFor(threshold, k));
         return { message, result, auto };
       });
     const fullyAuto = items.filter((i) => i.auto).length;
@@ -163,7 +243,7 @@
   }
 
   /** CSV with one row per message: value, confidence and route for every field. */
-  function toCSV(batch, fields, threshold = 0.8) {
+  function toCSV(batch, fields, threshold = DEFAULT_THRESHOLD) {
     const names = fields.map((f) => f.name);
     const q = (v) => {
       v = String(v);
@@ -176,12 +256,12 @@
       it.message,
       ...names.flatMap((n) => {
         const x = it.result[n];
-        return [x.value, x.p, x.p >= threshold ? 'auto' : 'review'];
+        return [x.value, x.p, x.p >= thresholdFor(threshold, n) ? 'auto' : 'review'];
       }),
       it.auto ? 'auto' : 'review',
     ].map(q).join(','));
     return [head.join(','), ...rows].join('\r\n');
   }
 
-  return { PRESETS, decide, route, decideBatch, toCSV };
+  return { PRESETS, decide, route, decideBatch, toCSV, thresholdFor, NEGATORS };
 });
