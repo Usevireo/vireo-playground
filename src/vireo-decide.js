@@ -129,15 +129,29 @@
       .some((w) => NEGATORS.has(w.replace(/[^a-z']/g, '')));
   }
 
+  /*
+   * Whole words. By default a keyword matches anywhere, so "how" also matches
+   * inside "show". Pass { wholeWords: true } to require word boundaries for
+   * every keyword, or write a single keyword as "=how" to require it for that
+   * keyword only.
+   */
+  const isWordChar = (c) => !!c && /[a-z0-9]/.test(c);
+  const atWordBoundary = (t, at, len) => !isWordChar(t[at - 1]) && !isWordChar(t[at + len]);
+
   /** Split keywords into ones that really matched and ones that only matched negated. */
-  function match(t, kws, negation) {
+  function match(t, kws, negation, wholeWords = false) {
     const hits = [];
     const negated = [];
-    for (const k of kws) {
+    for (const raw of kws) {
+      const exact = raw.startsWith('=');
+      const k = exact ? raw.slice(1).trim() : raw;
+      if (!k) continue;
+      const whole = wholeWords || exact;
       let at = t.indexOf(k);
       let seenNegated = false;
       let counted = false;
       while (at >= 0) {
+        if (whole && !atWordBoundary(t, at, k.length)) { at = t.indexOf(k, at + 1); continue; }
         if (negation && isNegated(t, at)) seenNegated = true;
         else { counted = true; break; }
         at = t.indexOf(k, at + 1);
@@ -154,16 +168,18 @@
    * Decide every field for one message.
    * Returns { [field]: { value, p, why } } where p is the confidence (0..1).
    * Options: { negation: true } turns negation handling on (the default).
+   *          { wholeWords: true } makes every keyword match whole words only.
    */
   function decide(text, fields, options = {}) {
     const negation = options.negation !== false;
+    const wholeWords = options.wholeWords === true;
     const t = ' ' + String(text).toLowerCase().replace(/[‘’]/g, "'") + ' ';
     const out = {};
     for (const f of fields) {
       const opts = f.options.map((o) => ({ v: o.v, kws: keywords(o.k) }));
 
       if (f.type === 'boolean') {
-        const { hits, negated } = match(t, (opts[0] || { kws: [] }).kws, negation);
+        const { hits, negated } = match(t, (opts[0] || { kws: [] }).kws, negation, wholeWords);
         const n = hits.length;
         if (n) {
           out[f.name] = { value: true, p: round2(Math.min(0.97, 0.72 + 0.12 * n)), why: `matched: ${hits.join(', ')}${note(negated)}` };
@@ -175,7 +191,7 @@
         continue;
       }
 
-      const scored = opts.map((o) => ({ v: o.v, ...match(t, o.kws, negation) }));
+      const scored = opts.map((o) => ({ v: o.v, ...match(t, o.kws, negation, wholeWords) }));
       const total = scored.reduce((a, o) => a + o.hits.length, 0);
       const allNegated = scored.flatMap((o) => o.negated);
       if (!total) {

@@ -6,6 +6,7 @@
  *   node examples/batch.js examples/messages.txt --template payments --threshold 0.7 --csv > out.csv
  *   node examples/batch.js examples/messages.txt --threshold 0.85 --field urgency=0.6
  *   node examples/batch.js examples/messages.txt --no-negation
+ *   node examples/batch.js examples/messages.txt --whole-words
  *   node examples/batch.js examples/tickets.csv   (reads the message, text or body column)
  */
 const fs = require('node:fs');
@@ -19,7 +20,7 @@ const opt = (name, fallback) => {
 };
 const file = args.find((a, i) => !a.startsWith('--') && !takesValue.has(args[i - 1]));
 if (!file) {
-  console.error('usage: node examples/batch.js <messages.txt> [--template support|payments|moderation] [--threshold 0.8] [--field name=0.6 ...] [--no-negation] [--csv]');
+  console.error('usage: node examples/batch.js <messages.txt> [--template support|payments|moderation] [--threshold 0.8] [--field name=0.6 ...] [--no-negation] [--whole-words] [--csv]');
   process.exit(1);
 }
 
@@ -43,7 +44,7 @@ args.forEach((a, i) => {
   perField[name] = Number(value);
 });
 const threshold = Object.keys(perField).length ? { ...perField, '*': base } : base;
-const options = { negation: !args.includes('--no-negation') };
+const options = { negation: !args.includes('--no-negation'), wholeWords: args.includes('--whole-words') };
 
 const raw = fs.readFileSync(file, 'utf8');
 const messages = /\.csv$/i.test(file) ? fromCSV(raw).messages : raw.split(/\r?\n/);
