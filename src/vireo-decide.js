@@ -263,5 +263,65 @@
     return [head.join(','), ...rows].join('\r\n');
   }
 
-  return { PRESETS, decide, route, decideBatch, toCSV, thresholdFor, NEGATORS };
+  /** Parse CSV text into rows of cells. Handles quotes, escaped quotes and line breaks inside quotes. */
+  function parseCSV(text) {
+    const s = String(text).replace(/^﻿/, '');
+    const rows = [];
+    let row = [];
+    let cell = '';
+    let quoted = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (quoted) {
+        if (ch === '"' && s[i + 1] === '"') { cell += '"'; i++; }
+        else if (ch === '"') quoted = false;
+        else cell += ch;
+      } else if (ch === '"' && cell === '') quoted = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && s[i + 1] === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else cell += ch;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter((r) => r.some((c) => c.trim() !== ''));
+  }
+
+  const MESSAGE_COLUMNS = ['message', 'messages', 'text', 'body', 'content', 'comment', 'ticket', 'description', 'note', 'post'];
+
+  /**
+   * Read the messages out of a CSV file.
+   * Uses a column called message, text, body, content (and similar) when the
+   * header has one, otherwise the first column. Pass column to choose one by
+   * name or index. CSV exported by toCSV() reads straight back in.
+   * Returns { messages, column, header }.
+   */
+  function fromCSV(text, column) {
+    const rows = parseCSV(text);
+    if (!rows.length) return { messages: [], column: null, header: false };
+    const first = rows[0].map((c) => c.trim().toLowerCase().replace(/^'/, ''));
+    let index = -1;
+    let header = false;
+    if (typeof column === 'number') {
+      index = column;
+      header = rows.length > 1 && /^[a-z_][a-z0-9_-]{0,30}$/.test(first[index] || '');
+    }
+    else if (typeof column === 'string') { index = first.indexOf(column.toLowerCase()); header = index >= 0; }
+    if (index < 0) {
+      index = first.findIndex((c) => MESSAGE_COLUMNS.includes(c));
+      header = index >= 0;
+    }
+    if (index < 0) {
+      index = 0;
+      // a lone short word with no spaces in the first row is almost always a header
+      header = rows.length > 1 && /^[a-z_][a-z0-9_-]{0,30}$/.test(first[0]);
+    }
+    const body = header ? rows.slice(1) : rows;
+    const messages = body
+      .map((r) => String(r[index] || '').replace(/^'(?=[=+\-@])/, '').replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
+    return { messages, column: header ? rows[0][index].trim() : index, header };
+  }
+
+  return { PRESETS, decide, route, decideBatch, toCSV, fromCSV, parseCSV, thresholdFor, NEGATORS };
 });

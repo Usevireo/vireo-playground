@@ -6,9 +6,10 @@
  *   node examples/batch.js examples/messages.txt --template payments --threshold 0.7 --csv > out.csv
  *   node examples/batch.js examples/messages.txt --threshold 0.85 --field urgency=0.6
  *   node examples/batch.js examples/messages.txt --no-negation
+ *   node examples/batch.js examples/tickets.csv   (reads the message, text or body column)
  */
 const fs = require('node:fs');
-const { PRESETS, decideBatch, toCSV, thresholdFor } = require('../src/vireo-decide.js');
+const { PRESETS, decideBatch, toCSV, fromCSV, thresholdFor } = require('../src/vireo-decide.js');
 
 const args = process.argv.slice(2);
 const takesValue = new Set(['--template', '--threshold', '--field']);
@@ -44,7 +45,9 @@ args.forEach((a, i) => {
 const threshold = Object.keys(perField).length ? { ...perField, '*': base } : base;
 const options = { negation: !args.includes('--no-negation') };
 
-const batch = decideBatch(fs.readFileSync(file, 'utf8').split(/\r?\n/), preset.fields, threshold, 200, options);
+const raw = fs.readFileSync(file, 'utf8');
+const messages = /\.csv$/i.test(file) ? fromCSV(raw).messages : raw.split(/\r?\n/);
+const batch = decideBatch(messages, preset.fields, threshold, 200, options);
 
 if (args.includes('--csv')) {
   process.stdout.write(toCSV(batch, preset.fields, threshold) + '\n');
