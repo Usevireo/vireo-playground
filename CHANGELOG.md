@@ -2,6 +2,13 @@
 
 The same releases, with links to try each one, are on [usevireo.dev/changelog](https://www.usevireo.dev/changelog).
 
+## 1.3.0 · 1 Dec 2026
+
+- **CSV import.** `fromCSV(text, column?)` reads the messages out of a CSV file, picking the message, text or body column automatically, and `parseCSV` handles quotes and line breaks inside cells. Files exported by `toCSV` read straight back in.
+- **Command line.** `examples/batch.js` reads `.csv` files directly. `examples/tickets.csv` is a sample.
+- **Playground.** Drop a CSV on the playground at usevireo.dev, or use Import CSV in batch mode.
+- 8 new tests, 50 in total.
+
 ## 1.2.0 · 1 Dec 2026
 
 - **Per-field thresholds.** Every function that takes a threshold also accepts `{ field: number, '*': number }`. On the sample messages, keeping 0.8 but giving `urgency` a 0.5 bar moves 4 of 8 messages from review to auto. Works in `route`, `decideBatch`, `toCSV`, share links and the command line (`--field urgency=0.5`).

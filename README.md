@@ -26,7 +26,7 @@
   <img src="https://img.shields.io/badge/dependencies-0-1b1a22" alt="zero dependencies">
   <img src="https://img.shields.io/badge/license-MIT-ffb547" alt="MIT license">
   <a href="https://x.com/usevireo"><img src="https://img.shields.io/badge/follow-%40Usevireo-1b1a22?logo=x" alt="Follow @Usevireo on X"></a>
-  <a href="https://heyresearch.xyz/project/vireo"><img src="https://img.shields.io/badge/HEY%20Research%20Lab-Verified%20Builder-2f8f6a" alt="Verified Builder on HEY Research Lab"></a>
+  <a href="https://heyresearch.xyz/project/vireo?utm_source=badge&utm_medium=readme"><img src="https://heyresearch.xyz/api/badge/vireo" alt="Vireo on HEY Research Lab"></a>
 </p>
 
 ---
@@ -116,6 +116,7 @@ The full formula is in [docs/how-it-works.md](docs/how-it-works.md).
 | Negation handling | "I do not want a refund" is not counted as a refund request |
 | Explanations | Every answer lists the words it was based on |
 | Batch | Up to 200 messages per run, with fully-auto and needs-review counts |
+| Import | Read messages from a CSV file: the message, text or body column is found automatically |
 | Export | CSV with value, confidence and route per field, or JSON |
 | Share links | A decision encoded in the URL, no account or server |
 | Custom fields | Define your own schema, with validation that reports every problem in one pass |
@@ -165,13 +166,14 @@ Or open the [live playground](https://www.usevireo.dev/#playground) in your brow
 ```bash
 node examples/batch.js examples/messages.txt                       # readable output
 node examples/batch.js examples/messages.txt --csv > decisions.csv # CSV file
+node examples/batch.js examples/tickets.csv                        # read a CSV of tickets
 node examples/batch.js posts.txt --template moderation --threshold 0.85
 node examples/custom-fields.js "Love it, what does the team plan cost?"
 node examples/share-link.js "I was charged twice, please refund"
 node examples/share-link.js --open "https://www.usevireo.dev/#d=..."
 ```
 
-`node examples/batch.js <file> [options]` reads one message per line.
+`node examples/batch.js <file> [options]` reads one message per line, or a `.csv` file using its message, text or body column.
 
 | Option | Default | Description |
 |---|---|---|
@@ -286,6 +288,17 @@ One row per message. For every field there are three columns: the value, `<field
 message,team,team_confidence,team_route,urgency,urgency_confidence,urgency_route,is_refund_request,is_refund_request_confidence,is_refund_request_route,route
 "I was charged twice for my November invoice, please refund one of them.",billing,0.95,auto,high,0.53,review,true,0.96,auto,review
 ```
+
+### Importing CSV
+
+`fromCSV` reads messages from any CSV file. It uses a column named `message`, `text`, `body`, `content`, `comment`, `ticket`, `description`, `note` or `post` when the header has one, and the first column otherwise. Quotes, escaped quotes and line breaks inside a cell are handled, and a file exported by `toCSV` reads straight back in.
+
+```js
+const { messages } = fromCSV(fs.readFileSync('tickets.csv', 'utf8'));
+decideBatch(messages, PRESETS.support.fields, 0.8);
+```
+
+On usevireo.dev, drop a `.csv` file on the playground or use **Import CSV** in batch mode.
 
 Values with commas, quotes or line breaks are quoted and escaped, and cells that start with `=`, `+`, `-` or `@` are prefixed so spreadsheet apps never run them as formulas. The file opens cleanly in Excel, Google Sheets and pandas.
 
@@ -420,6 +433,8 @@ All functions are pure and synchronous. Wherever a `threshold` is accepted, it c
 | `decideBatch(messages, fields, threshold = 0.8, limit = 200, options)` | `{ items: [{ message, result, auto }], fullyAuto, needReview }` |
 | `thresholdFor(threshold, field)` | The bar that applies to one field |
 | `toCSV(batch, fields, threshold = 0.8)` | CSV string, one row per message |
+| `fromCSV(text, column?)` | `{ messages, column, header }`, the messages read from a CSV file |
+| `parseCSV(text)` | Rows of cells, with quotes and line breaks handled |
 | `validateFields(fields)` | `{ ok, errors: [{ field, message }] }` |
 | `normalizeFields(fields)` | Fields with trimmed names and values, lowercased and deduplicated keywords |
 | `encodeShare({ template, message, threshold })` | URL-safe string |
@@ -461,6 +476,7 @@ The suite uses the built-in `node:test` runner, so there is nothing to install. 
 - CSV quoting, escaping and formula protection
 - negation inside and across clauses
 - per-field thresholds in routing, batch, CSV and share links
+- CSV import: column detection, quoting, line breaks and round trips with `toCSV`
 - schema validation and normalization
 - share link round trips, URL safety and broken links
 
@@ -484,7 +500,7 @@ Planned, in no fixed order:
 - [x] Per-field thresholds, so `urgency` and `team` can use different bars (1.2.0)
 - [x] Simple negation handling ("not", "no", "never" before a keyword) (1.2.0)
 - [ ] Whole-word matching option for short keywords
-- [ ] CSV import in the browser demo
+- [x] CSV import (1.3.0)
 - [ ] TypeScript type definitions
 
 Shipped work is listed in [CHANGELOG.md](CHANGELOG.md) and on [usevireo.dev/changelog](https://www.usevireo.dev/changelog). Ideas and requests are welcome as [issues](https://github.com/Usevireo/vireo-playground/issues) or replies on [X](https://x.com/usevireo).
