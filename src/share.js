@@ -4,6 +4,7 @@
  * A decision is packed into the URL itself (#d=...), so a link reopens the
  * same template, message and threshold without any account or server.
  * The format is URL-safe base64 of a small JSON object: { t, m, th }.
+ * th is one number, or an object of per-field thresholds.
  */
 (function (root, factory) {
   const api = factory();
@@ -25,7 +26,18 @@
     return decodeURIComponent(escape(atob(b64)));
   }
 
-  const clampTh = (x) => Math.min(MAX_TH, Math.max(MIN_TH, Number(x) || 0.8));
+  const clampOne = (x) => Math.min(MAX_TH, Math.max(MIN_TH, Number(x) || 0.8));
+  /** A threshold is one number, or { field: number, '*': number } for per-field bars. */
+  function clampTh(x) {
+    if (x && typeof x === 'object') {
+      const out = {};
+      for (const [k, v] of Object.entries(x)) {
+        if (/^(\*|[a-z][a-z0-9_]{0,39})$/.test(k) && Number.isFinite(Number(v))) out[k] = clampOne(v);
+      }
+      return Object.keys(out).length ? out : 0.8;
+    }
+    return clampOne(x);
+  }
 
   /** Pack { template, message, threshold } into a URL-safe string. */
   function encodeShare({ template, message, threshold }) {
