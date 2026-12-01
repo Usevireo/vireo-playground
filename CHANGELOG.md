@@ -2,6 +2,13 @@
 
 The same releases, with links to try each one, are on [usevireo.dev/changelog](https://www.usevireo.dev/changelog).
 
+## 1.4.0 · 1 Dec 2026
+
+- **Whole-word matching.** `{ wholeWords: true }` makes every keyword match whole words only, so "how" no longer matches inside "show". Prefix a single keyword with `=` (for example `=how`) to make just that one strict. Punctuation and the start or end of a message count as boundaries.
+- Off by default: existing results do not change, and the built-in examples give the same answers either way.
+- `--whole-words` on the command line, and a Whole words only switch in the playground on usevireo.dev.
+- 8 new tests, 58 in total.
+
 ## 1.3.0 · 1 Dec 2026
 
 - **CSV import.** `fromCSV(text, column?)` reads the messages out of a CSV file, picking the message, text or body column automatically, and `parseCSV` handles quotes and line breaks inside cells. Files exported by `toCSV` read straight back in.

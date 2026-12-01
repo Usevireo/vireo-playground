@@ -114,6 +114,7 @@ The full formula is in [docs/how-it-works.md](docs/how-it-works.md).
 | Typed decisions | Boolean and enum fields, each with a confidence between 0 and 1 |
 | Threshold routing | Every field goes to auto or review, with one bar for all fields or a separate bar per field |
 | Negation handling | "I do not want a refund" is not counted as a refund request |
+| Whole-word matching | Optional: "how" stops matching inside "show". On for every keyword, or per keyword with `=how` |
 | Explanations | Every answer lists the words it was based on |
 | Batch | Up to 200 messages per run, with fully-auto and needs-review counts |
 | Import | Read messages from a CSV file: the message, text or body column is found automatically |
@@ -181,6 +182,7 @@ node examples/share-link.js --open "https://www.usevireo.dev/#d=..."
 | `--threshold` | `0.8` | Fields at or above this confidence are routed to auto |
 | `--field` | none | Per-field threshold, for example `--field urgency=0.6`. Repeat for more fields |
 | `--no-negation` | off | Count negated keywords as normal matches |
+| `--whole-words` | off | Match every keyword as a whole word only |
 | `--csv` | off | Print CSV instead of readable text |
 
 ### Node
@@ -357,6 +359,17 @@ Negation words: `not`, `no`, `never`, `without`, `nor`, `neither`, `don't`, `did
 
 Negated words are listed in `why`, so you can always see what was ignored. To turn the feature off, pass `{ negation: false }` to `decide` or `decideBatch`, or `--no-negation` on the command line.
 
+## Whole words
+
+By default a keyword matches anywhere in the message, so `how` also matches inside `show`. Two ways to make it stricter:
+
+```js
+decide('Please show me the invoice', fields, { wholeWords: true }); // every keyword
+{ v: 'low', k: '=how, quick question' }                             // one keyword
+```
+
+Punctuation and the start or end of the message count as word boundaries, so `how?` and `(how)` still match. The option is off by default, and the built-in examples give the same answers either way. On the command line use `--whole-words`, and in the playground tick **Whole words only**.
+
 ## Custom fields
 
 A schema is a list of fields. Each field is a `boolean` or an `enum`, and each option lists the comma-separated keywords that point to it.
@@ -428,7 +441,7 @@ All functions are pure and synchronous. Wherever a `threshold` is accepted, it c
 
 | Function | Returns |
 |---|---|
-| `decide(text, fields, { negation = true })` | `{ [field]: { value, p, why } }` |
+| `decide(text, fields, { negation = true, wholeWords = false })` | `{ [field]: { value, p, why } }` |
 | `route(result, threshold = 0.8)` | `{ [field]: { value, confidence, threshold, route } }` |
 | `decideBatch(messages, fields, threshold = 0.8, limit = 200, options)` | `{ items: [{ message, result, auto }], fullyAuto, needReview }` |
 | `thresholdFor(threshold, field)` | The bar that applies to one field |
@@ -477,6 +490,7 @@ The suite uses the built-in `node:test` runner, so there is nothing to install. 
 - negation inside and across clauses
 - per-field thresholds in routing, batch, CSV and share links
 - CSV import: column detection, quoting, line breaks and round trips with `toCSV`
+- whole-word matching, the `=` keyword prefix and boundaries at punctuation
 - schema validation and normalization
 - share link round trips, URL safety and broken links
 
@@ -499,7 +513,7 @@ Planned, in no fixed order:
 
 - [x] Per-field thresholds, so `urgency` and `team` can use different bars (1.2.0)
 - [x] Simple negation handling ("not", "no", "never" before a keyword) (1.2.0)
-- [ ] Whole-word matching option for short keywords
+- [x] Whole-word matching option for short keywords (1.4.0)
 - [x] CSV import (1.3.0)
 - [ ] TypeScript type definitions
 
