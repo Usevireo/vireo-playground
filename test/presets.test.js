@@ -21,6 +21,11 @@ const expected = {
     { scam_risk: 'high' },
     { tone: 'positive', scam_risk: 'low' },
   ],
+  leads: [
+    { intent: 'buying', company_size: 'enterprise', timeline: 'now', wants_demo: true },
+    { intent: 'exploring', company_size: 'individual', timeline: 'no_rush', wants_demo: false },
+    { intent: 'buying', company_size: 'team', timeline: 'this_quarter', wants_demo: false },
+  ],
 };
 
 for (const [key, cases] of Object.entries(expected)) {

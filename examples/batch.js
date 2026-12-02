@@ -20,7 +20,7 @@ const opt = (name, fallback) => {
 };
 const file = args.find((a, i) => !a.startsWith('--') && !takesValue.has(args[i - 1]));
 if (!file) {
-  console.error('usage: node examples/batch.js <messages.txt> [--template support|payments|moderation] [--threshold 0.8] [--field name=0.6 ...] [--no-negation] [--whole-words] [--csv]');
+  console.error('usage: node examples/batch.js <messages.txt> [--template support|payments|moderation|leads] [--threshold 0.8] [--field name=0.6 ...] [--no-negation] [--whole-words] [--csv]');
   process.exit(1);
 }
 
