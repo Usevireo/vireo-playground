@@ -1,6 +1,6 @@
 # Built-in templates
 
-Three templates ship with the engine. Each is a normal schema, so you can copy one and change it.
+Four templates ship with the engine. Each is a normal schema, so you can copy one and change it.
 
 ## Support triage (`support`)
 
@@ -37,6 +37,19 @@ Screens community posts and replies.
 | `tone` | enum | `positive`, `negative`, `neutral` |
 
 Example: *"Send me your seed phrase to claim your free reward."* → `scam_risk: high`, `spam: true`.
+
+## Lead qualification (`leads`)
+
+Sorts inbound sales messages so the hot ones reach a person first.
+
+| Field | Type | Values |
+|---|---|---|
+| `intent` | enum | `buying`, `exploring` |
+| `company_size` | enum | `enterprise`, `team`, `individual` |
+| `timeline` | enum | `now`, `this_quarter`, `no_rush` |
+| `wants_demo` | boolean | `true` / `false` |
+
+Example: *"We are a fintech with SSO and an annual contract in mind. Can we book a demo this week?"* → `intent: buying (0.95)`, `company_size: enterprise (0.87)`, `timeline: now (0.72)`, `wants_demo: true (0.84)`.
 
 ## Writing your own
 

@@ -2,6 +2,11 @@
 
 The same releases, with links to try each one, are on [usevireo.dev/changelog](https://www.usevireo.dev/changelog).
 
+## 1.5.0 · 2 Dec 2026
+
+- **Lead qualification template** (`leads`): `intent` (buying, exploring), `company_size` (enterprise, team, individual), `timeline` (now, this quarter, no rush) and `wants_demo`. Sorts inbound sales messages so the hot ones reach a person first.
+- Available in the playground on usevireo.dev, the full playground, the engine and the command line (`--template leads`).
+
 ## 1.4.0 · 1 Dec 2026
 
 - **Whole-word matching.** `{ wholeWords: true }` makes every keyword match whole words only, so "how" no longer matches inside "show". Prefix a single keyword with `=` (for example `=how`) to make just that one strict. Punctuation and the start or end of a message count as boundaries.

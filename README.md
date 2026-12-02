@@ -121,7 +121,7 @@ The full formula is in [docs/how-it-works.md](docs/how-it-works.md).
 | Export | CSV with value, confidence and route per field, or JSON |
 | Share links | A decision encoded in the URL, no account or server |
 | Custom fields | Define your own schema, with validation that reports every problem in one pass |
-| Templates | Support triage, payment risk, moderation |
+| Templates | Support triage, payment risk, moderation, lead qualification |
 | Runtime | Node 18+ and modern browsers |
 | Dependencies | None |
 
@@ -178,7 +178,7 @@ node examples/share-link.js --open "https://www.usevireo.dev/#d=..."
 
 | Option | Default | Description |
 |---|---|---|
-| `--template` | `support` | `support`, `payments` or `moderation` |
+| `--template` | `support` | `support`, `payments`, `moderation` or `leads` |
 | `--threshold` | `0.8` | Fields at or above this confidence are routed to auto |
 | `--field` | none | Per-field threshold, for example `--field urgency=0.6`. Repeat for more fields |
 | `--no-negation` | off | Count negated keywords as normal matches |
@@ -251,6 +251,15 @@ Fields: `spam` (boolean), `scam_risk` (high, low), `tone` (positive, negative, n
 |---|---|---|---|
 | Send me your seed phrase to claim your free reward. | true · 0.97 · auto | high · 0.87 · auto | positive · 0.40 · review |
 | Great update today, looking forward to v2! | false · 0.80 · auto | low · 0.93 · auto | positive · 0.87 · auto |
+
+### Lead qualification
+
+Fields: `intent` (buying, exploring), `company_size` (enterprise, team, individual), `timeline` (now, this_quarter, no_rush), `wants_demo` (boolean).
+
+| Message | intent | company_size | timeline | wants_demo |
+|---|---|---|---|---|
+| We are a fintech with SSO and an annual contract in mind. Can we book a demo this week? | buying · 0.95 · auto | enterprise · 0.87 · auto | now · 0.72 · review | true · 0.84 · auto |
+| Just a student looking around, how does the free plan work? | exploring · 0.95 · auto | individual · 0.72 · review | no_rush · 0.72 · review | false · 0.80 · auto |
 
 Notice the `tone` of the scam message: with no real signal, the engine returns 0.40 and sends it to review instead of guessing.
 
@@ -453,7 +462,7 @@ All functions are pure and synchronous. Wherever a `threshold` is accepted, it c
 | `encodeShare({ template, message, threshold })` | URL-safe string |
 | `decodeShare(linkOrHash, templates?)` | `{ template, message, threshold }` or `null` |
 | `shareUrl(base, decision)` | Full share URL |
-| `PRESETS` | The built-in templates: `support`, `payments`, `moderation` |
+| `PRESETS` | The built-in templates: `support`, `payments`, `moderation`, `leads` |
 
 In the browser the same functions are available as `window.Vireo` (engine), `window.VireoShare` (share links) and `window.VireoSchema` (validation).
 
