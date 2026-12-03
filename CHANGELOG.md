@@ -2,6 +2,11 @@
 
 The same releases, with links to try each one, are on [usevireo.dev/changelog](https://www.usevireo.dev/changelog).
 
+## 1.5.1 · 3 Dec 2026
+
+- **Telegram guard example** (`examples/telegram-guard`). A zero-dependency bot that checks group messages with the Vireo API and warns about, or deletes, likely scams and spam. Strict per-field thresholds and whole-word matching, so it only acts when the API is confident. `--dry-run` tries it on a text file without Telegram.
+- 6 new tests, 65 in total.
+
 ## 1.5.0 · 2 Dec 2026
 
 - **Lead qualification template** (`leads`): `intent` (buying, exploring), `company_size` (enterprise, team, individual), `timeline` (now, this quarter, no rush) and `wants_demo`. Sorts inbound sales messages so the hot ones reach a person first.

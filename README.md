@@ -172,6 +172,7 @@ node examples/batch.js posts.txt --template moderation --threshold 0.85
 node examples/custom-fields.js "Love it, what does the team plan cost?"
 node examples/share-link.js "I was charged twice, please refund"
 node examples/share-link.js --open "https://www.usevireo.dev/#d=..."
+node examples/telegram-guard/bot.js --dry-run examples/telegram-guard/sample-chat.txt  # Telegram scam guard
 ```
 
 `node examples/batch.js <file> [options]` reads one message per line, or a `.csv` file using its message, text or body column.
