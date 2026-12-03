@@ -43,5 +43,7 @@ test('warning text names the matched words', () => {
   const t = warningText({ action: 'warn', reason: 'likely scam', words: ['seed phrase', 'send me'] });
   assert.match(t, /seed phrase/);
   assert.match(t, /scam/);
+  assert.match(t, /usevireo\.dev\/scam-check/);
+  assert.match(warningText({ action: 'warn', reason: 'likely spam', words: [] }), /usevireo\.dev\/scam-check/);
   assert.deepEqual(wordsOf('matched: a, b; ignored, negated: c'), ['a', 'b']);
 });

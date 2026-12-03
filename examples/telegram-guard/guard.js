@@ -34,12 +34,15 @@ function decideAction(response, mode = 'warn', rules = DEFAULT_RULES) {
   return { action: 'none', reason: 'looks fine', words: [] };
 }
 
+// where members can check a DM they got privately
+const CHECK = '\nGot a DM like this? Check it at usevireo.dev/scam-check';
+
 function warningText(result) {
   const why = result.words.length ? ` (matched: ${result.words.slice(0, 4).join(', ')})` : '';
   if (result.reason === 'likely scam') {
-    return `⚠️ Careful: this message looks like a scam${why}. Admins never DM first, and nobody legit asks for a seed phrase or private key.`;
+    return `⚠️ Careful: this message looks like a scam${why}. Admins never DM first, and nobody legit asks for a seed phrase or private key.${CHECK}`;
   }
-  return `⚠️ This message looks like spam${why}.`;
+  return `⚠️ This message looks like spam${why}.${CHECK}`;
 }
 
 module.exports = { decideAction, warningText, wordsOf, DEFAULT_RULES };

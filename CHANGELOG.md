@@ -2,6 +2,10 @@
 
 The same releases, with links to try each one, are on [usevireo.dev/changelog](https://www.usevireo.dev/changelog).
 
+## 1.5.2 · 3 Dec 2026
+
+- **Telegram guard points to Scam Check.** Every warning now ends with a line telling members they can check a DM they got privately at usevireo.dev/scam-check. Covered by the existing warning-text test.
+
 ## 1.5.1 · 3 Dec 2026
 
 - **Telegram guard example** (`examples/telegram-guard`). A zero-dependency bot that checks group messages with the Vireo API and warns about, or deletes, likely scams and spam. Strict per-field thresholds and whole-word matching, so it only acts when the API is confident. `--dry-run` tries it on a text file without Telegram.
